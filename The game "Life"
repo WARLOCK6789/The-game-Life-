@@ -1,0 +1,143 @@
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
+#include <thread>
+#include <chrono>
+#include <cstdlib>
+
+void Universe(const std::vector<std::vector<char>>& Grid, int allRows, int allColumns, int generation_number, int living_cells)
+
+{
+    system("cls"); 
+
+    for (int row = 0; row < allRows; row++)
+    {
+        for (int column = 0; column < allColumns; column++)
+        {
+            std::cout << Grid[row][column] << " ";
+        }
+        std::cout << "\n";
+    }
+
+    std::cout << "Generation: " << generation_number << ". Alive cells: " << living_cells << std::endl;
+}
+
+int countLivingNeighbors(const std::vector<std::vector<char>>& Grid, int currentRow, int currentColumn, int allRows, int allColumns)
+{
+    int livingNeighborsCount = 0;
+
+    for (int rowOffset = -1; rowOffset <= 1; rowOffset++) 
+    {
+        for (int columnOffset = -1; columnOffset <= 1; columnOffset++) 
+
+        {
+            if (rowOffset == 0 && columnOffset == 0) continue;
+
+            int neighborRow = currentRow + rowOffset;
+            int neighborColumn = currentColumn + columnOffset;
+
+            if (neighborRow >= 0 && neighborRow < allRows && neighborColumn >= 0 && neighborColumn < allColumns) 
+            {
+                if (Grid[neighborRow][neighborColumn] == '*') 
+                
+                {
+                    livingNeighborsCount++;
+                }
+            }
+        }
+    }
+    return livingNeighborsCount;
+}
+
+int main() 
+{
+    std::string inputFileName = "input.txt";
+    std::ifstream inputFile(inputFileName);
+
+    if (!inputFile.is_open()) 
+    {
+        std::cout << "Error: Could not open input.txt" << std::endl;
+        return 1;
+    }
+
+    int allRows, allColumns;
+    inputFile >> allRows >> allColumns;
+
+    std::vector<std::vector<char>> currentGeneration(allRows, std::vector<char>(allColumns, '-'));
+
+    int startRow, startColumn;
+    while (inputFile >> startRow >> startColumn) 
+    {
+        if (startRow >= 0 && startRow < allRows && startColumn >= 0 && startColumn < allColumns)
+        {
+            currentGeneration[startRow][startColumn] = '*';
+        }
+    }
+
+    inputFile.close();
+
+    int generation_number = 1;
+
+    while (true) 
+    {
+        int living_cells = 0;
+        for (int row = 0; row < allRows; row++)
+        {
+            for (int column = 0; column < allColumns; column++)
+            {
+                if (currentGeneration[row][column] == '*') living_cells++;
+            }
+        }
+
+        Universe(currentGeneration, allRows, allColumns, generation_number, living_cells);
+
+        if (living_cells == 0)
+        {
+            std::cout << "All cells are dead. Game over." << std::endl;
+            break;
+        }
+
+        std::vector<std::vector<char>> nextGeneration = currentGeneration;
+        bool worldHasChanged = false;
+
+        for (int row = 0; row < allRows; row++)
+        {
+            for (int column = 0; column < allColumns; column++)
+            {
+                int neighbors = countLivingNeighbors(currentGeneration, row, column, allRows, allColumns);
+
+                if (currentGeneration[row][column] == '*') 
+                {
+                    if (neighbors < 2 || neighbors > 3) 
+                    {
+                        nextGeneration[row][column] = '-';
+                        worldHasChanged = true;
+                    }
+                }
+
+                else 
+
+                {
+                    if (neighbors == 3) 
+                    {
+                        nextGeneration[row][column] = '*';
+                        worldHasChanged = true;
+                    }
+                }
+            }
+        }
+
+        if (!worldHasChanged) 
+        {
+            std::cout << "The world has stagnated. Game over." << std::endl;
+            break;
+        }
+
+        currentGeneration = nextGeneration;
+        generation_number++;
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    }
+
+    return EXIT_SUCCESS;
+}
